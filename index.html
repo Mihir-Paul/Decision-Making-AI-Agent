@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Signal — Decision Agent</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  --ink:#12161c;
+  --ink-2:#1a2029;
+  --panel:#1f2630;
+  --paper:#ece7dc;
+  --paper-dim:#a9a49a;
+  --brass:#c9903f;
+  --brass-dim:#8a6530;
+  --signal:#5c8a68;
+  --alert:#c1633a;
+  --hair:#2c3543;
+  --mono: 'IBM Plex Mono', monospace;
+  --disp: 'Space Grotesk', sans-serif;
+  --body: 'Inter', sans-serif;
+}
+
+*{box-sizing:border-box; margin:0; padding:0;}
+
+body{
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(201,144,63,0.07), transparent 60%),
+    var(--ink);
+  color:var(--paper);
+  font-family:var(--body);
+  min-height:100vh;
+  padding:48px 20px 80px;
+}
+
+.wrap{max-width:760px; margin:0 auto;}
+
+/* ---- Header ---- */
+header{margin-bottom:40px;}
+.mark{
+  display:flex; align-items:center; gap:10px;
+  font-family:var(--mono); font-size:12px; letter-spacing:0.18em;
+  color:var(--brass); text-transform:uppercase; margin-bottom:14px;
+}
+.mark .dot{width:7px; height:7px; border-radius:50%; background:var(--brass); box-shadow:0 0 8px var(--brass);}
+h1{
+  font-family:var(--disp); font-weight:700; font-size:40px; letter-spacing:-0.01em;
+  color:var(--paper); margin-bottom:10px;
+}
+.tag{color:var(--paper-dim); font-size:15px; max-width:520px; line-height:1.5;}
+
+/* ---- Input console ---- */
+.console{
+  background:var(--panel); border:1px solid var(--hair); border-radius:10px;
+  padding:22px; margin-bottom:26px;
+}
+.field-label{
+  font-family:var(--mono); font-size:11px; letter-spacing:0.12em; text-transform:uppercase;
+  color:var(--paper-dim); margin-bottom:8px; display:block;
+}
+textarea, input[type=text]{
+  width:100%; background:var(--ink-2); border:1px solid var(--hair); border-radius:7px;
+  color:var(--paper); font-family:var(--body); font-size:15px; padding:12px 14px;
+  resize:vertical; outline:none; transition:border-color .15s;
+}
+textarea{min-height:64px; line-height:1.5;}
+textarea:focus, input[type=text]:focus{border-color:var(--brass-dim);}
+textarea::placeholder, input::placeholder{color:#5a6270;}
+
+.row{display:flex; gap:14px; margin-top:16px; flex-wrap:wrap;}
+.row > div{flex:1; min-width:200px;}
+
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+.chip{
+  font-family:var(--mono); font-size:12px; padding:5px 10px; border-radius:20px;
+  border:1px solid var(--hair); color:var(--paper-dim); cursor:pointer; background:transparent;
+  transition:all .15s;
+}
+.chip:hover{border-color:var(--brass-dim); color:var(--paper);}
+.chip.active{background:rgba(201,144,63,0.14); border-color:var(--brass); color:var(--brass);}
+
+.go-row{display:flex; align-items:center; justify-content:space-between; margin-top:20px;}
+.hint{font-family:var(--mono); font-size:11px; color:#5a6270;}
+button.go{
+  font-family:var(--disp); font-weight:600; font-size:15px;
+  background:var(--brass); color:var(--ink); border:none; border-radius:7px;
+  padding:12px 22px; cursor:pointer; letter-spacing:0.01em;
+  transition:transform .12s, background .15s;
+}
+button.go:hover{background:#d9a256; transform:translateY(-1px);}
+button.go:disabled{background:#4a4438; color:#8a8478; cursor:not-allowed; transform:none;}
+
+/* ---- Scan state ---- */
+.scanning{
+  display:none; background:var(--panel); border:1px solid var(--hair); border-radius:10px;
+  padding:26px; margin-bottom:26px; text-align:center;
+}
+.scanning.active{display:block;}
+.scan-bar{
+  height:3px; width:100%; background:var(--hair); border-radius:3px; overflow:hidden; margin:16px 0 14px;
+  position:relative;
+}
+.scan-bar::after{
+  content:''; position:absolute; top:0; left:-30%; width:30%; height:100%;
+  background:linear-gradient(90deg, transparent, var(--brass), transparent);
+  animation:sweep 1.3s linear infinite;
+}
+@keyframes sweep{0%{left:-30%;} 100%{left:100%;}}
+.scan-msg{font-family:var(--mono); font-size:12px; color:var(--paper-dim); letter-spacing:0.04em;}
+
+/* ---- Error ---- */
+.error-box{
+  display:none; background:rgba(193,99,58,0.1); border:1px solid var(--alert); border-radius:10px;
+  padding:18px 20px; margin-bottom:26px; color:#e0a486; font-size:14px; line-height:1.5;
+}
+.error-box.active{display:block;}
+
+/* ---- Results ---- */
+#results{display:none;}
+#results.active{display:block;}
+
+.verdict-panel{
+  background:linear-gradient(160deg, var(--panel), var(--ink-2));
+  border:1px solid var(--hair); border-radius:12px; padding:28px; margin-bottom:22px;
+  position:relative; overflow:hidden;
+}
+.verdict-panel::before{
+  content:''; position:absolute; top:0; left:0; width:4px; height:100%; background:var(--signal);
+}
+.verdict-panel.medium::before{background:var(--brass);}
+.verdict-panel.low::before{background:var(--alert);}
+
+.verdict-eyebrow{
+  font-family:var(--mono); font-size:11px; letter-spacing:0.14em; text-transform:uppercase;
+  color:var(--paper-dim); margin-bottom:10px; display:flex; align-items:center; gap:10px;
+}
+.confidence-pill{
+  font-family:var(--mono); font-size:10px; padding:3px 9px; border-radius:20px; letter-spacing:0.08em;
+  background:rgba(92,138,104,0.15); color:var(--signal); border:1px solid rgba(92,138,104,0.4);
+}
+.confidence-pill.medium{background:rgba(201,144,63,0.15); color:var(--brass); border-color:rgba(201,144,63,0.4);}
+.confidence-pill.low{background:rgba(193,99,58,0.15); color:var(--alert); border-color:rgba(193,99,58,0.4);}
+
+.verdict-title{
+  font-family:var(--disp); font-weight:700; font-size:26px; color:var(--paper); line-height:1.25; margin-bottom:14px;
+}
+.verdict-why{list-style:none;}
+.verdict-why li{
+  font-size:14.5px; line-height:1.6; color:#cfc9bd; padding-left:18px; position:relative; margin-bottom:8px;
+}
+.verdict-why li::before{
+  content:'—'; position:absolute; left:0; color:var(--brass);
+}
+
+.signal-strip{
+  display:flex; gap:22px; margin-top:20px; padding-top:18px; border-top:1px solid var(--hair);
+  font-family:var(--mono); font-size:12px; color:var(--paper-dim);
+}
+.signal-strip b{color:var(--paper); font-weight:500;}
+
+/* ---- Section headers ---- */
+.section-head{
+  font-family:var(--mono); font-size:11px; letter-spacing:0.14em; text-transform:uppercase;
+  color:var(--brass-dim); margin:30px 0 12px; display:flex; align-items:center; gap:10px;
+}
+.section-head::after{content:''; flex:1; height:1px; background:var(--hair);}
+
+/* ---- Comparison table ---- */
+.compare-table{width:100%; border-collapse:collapse; font-size:14px;}
+.compare-table th{
+  font-family:var(--mono); font-size:10.5px; letter-spacing:0.06em; text-transform:uppercase;
+  color:var(--paper-dim); text-align:left; padding:8px 12px; border-bottom:1px solid var(--hair);
+}
+.compare-table td{
+  padding:12px; border-bottom:1px solid var(--hair); color:#cfc9bd; vertical-align:top;
+}
+.compare-table tr.winner td{background:rgba(92,138,104,0.06);}
+.compare-table tr.winner td:first-child{color:var(--signal); font-weight:600; position:relative;}
+.compare-table td:first-child{color:var(--paper); font-weight:500; white-space:nowrap;}
+
+/* ---- Uncertainty ---- */
+.uncertainty-list{display:flex; flex-direction:column; gap:10px;}
+.u-item{
+  display:flex; gap:12px; padding:12px 14px; background:rgba(193,99,58,0.06);
+  border:1px solid rgba(193,99,58,0.25); border-radius:8px; font-size:13.5px; line-height:1.5; color:#dbb097;
+}
+.u-item .flag{color:var(--alert); font-family:var(--mono); font-size:14px; flex-shrink:0;}
+.no-uncertainty{
+  font-size:13.5px; color:var(--paper-dim); font-style:italic; padding:6px 2px;
+}
+
+/* ---- Sources ---- */
+.sources{display:flex; flex-direction:column; gap:8px;}
+.source{
+  display:flex; justify-content:space-between; gap:10px; padding:10px 12px;
+  background:var(--panel); border:1px solid var(--hair); border-radius:7px; font-size:13px;
+  text-decoration:none; color:#cfc9bd; transition:border-color .15s;
+}
+.source:hover{border-color:var(--brass-dim);}
+.source .s-title{color:var(--paper);}
+.source .s-domain{font-family:var(--mono); font-size:11px; color:var(--paper-dim); flex-shrink:0;}
+
+/* ---- History ---- */
+.history-toggle{
+  font-family:var(--mono); font-size:12px; color:var(--paper-dim); background:none; border:none;
+  cursor:pointer; margin-top:36px; text-decoration:underline; text-underline-offset:3px;
+}
+.history-toggle:hover{color:var(--brass);}
+#history-panel{display:none; margin-top:16px;}
+#history-panel.active{display:block;}
+.history-item{
+  padding:12px 14px; background:var(--panel); border:1px solid var(--hair); border-radius:8px;
+  margin-bottom:8px; cursor:pointer; font-size:13.5px; color:#cfc9bd; transition:border-color .15s;
+}
+.history-item:hover{border-color:var(--brass-dim);}
+.history-item .h-q{color:var(--paper); margin-bottom:3px;}
+.history-item .h-meta{font-family:var(--mono); font-size:10.5px; color:var(--paper-dim);}
+.history-empty{font-size:13px; color:var(--paper-dim); font-style:italic;}
+
+.new-decision{
+  font-family:var(--mono); font-size:12px; color:var(--brass); background:none;
+  border:1px solid var(--brass-dim); border-radius:6px; padding:8px 14px; cursor:pointer; margin-top:20px;
+}
+.new-decision:hover{background:rgba(201,144,63,0.1);}
+
+@media (max-width:520px){
+  h1{font-size:30px;}
+  .verdict-title{font-size:21px;}
+  .row{flex-direction:column;}
+  .signal-strip{flex-direction:column; gap:6px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="mark"><span class="dot"></span>SIGNAL</div>
+    <h1>Cut the research. Get the call.</h1>
+    <p class="tag">Tell it what you're deciding. It scans the options, keeps only what actually matters, and gives you one recommendation — plus what it's genuinely unsure about.</p>
+  </header>
+
+  <div class="console" id="console">
+    <label class="field-label">What are you deciding?</label>
+    <textarea id="question" placeholder="e.g. Best noise-cancelling headphones under $250 for a noisy open-plan office"></textarea>
+
+    <div class="row">
+      <div>
+        <label class="field-label">What matters to you (optional)</label>
+        <input type="text" id="criteria" placeholder="e.g. comfort for long wear, mic quality, battery life" />
+      </div>
+      <div>
+        <label class="field-label">Any constraints (optional)</label>
+        <input type="text" id="constraints" placeholder="e.g. budget, brand to avoid, must ship to India" />
+      </div>
+    </div>
+
+    <div class="go-row">
+      <span class="hint">Uses live web search — takes ~20–40s</span>
+      <button class="go" id="goBtn" onclick="runDecision()">Decide →</button>
+    </div>
+  </div>
+
+  <div class="scanning" id="scanning">
+    <div class="scan-msg" id="scanMsg">Scanning sources…</div>
+    <div class="scan-bar"></div>
+    <div class="scan-msg" style="color:#5a6270; font-size:10.5px;">Filtering noise before it reaches you</div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div id="results">
+    <div class="verdict-panel" id="verdictPanel">
+      <div class="verdict-eyebrow">
+        Recommendation
+        <span class="confidence-pill" id="confidencePill">HIGH CONFIDENCE</span>
+      </div>
+      <div class="verdict-title" id="verdictTitle"></div>
+      <ul class="verdict-why" id="verdictWhy"></ul>
+      <div class="signal-strip" id="signalStrip"></div>
+    </div>
+
+    <div class="section-head">What Was Compared</div>
+    <table class="compare-table" id="compareTable"></table>
+
+    <div class="section-head">Worth Knowing / Uncertain</div>
+    <div class="uncertainty-list" id="uncertaintyList"></div>
+
+    <div class="section-head">Sources</div>
+    <div class="sources" id="sourcesList"></div>
+
+    <button class="new-decision" onclick="resetConsole()">↻ New decision</button>
+  </div>
+
+  <button class="history-toggle" id="historyToggle" onclick="toggleHistory()">View past decisions</button>
+  <div id="history-panel"></div>
+
+</div>
+
+<script>
+const scanMessages = [
+  "Scanning sources…",
+  "Pulling current options…",
+  "Filtering noise before it reaches you…",
+  "Comparing on what actually matters…",
+  "Weighing trade-offs…",
+  "Drafting the verdict…"
+];
+let scanInterval;
+
+function startScanAnimation(){
+  const el = document.getElementById('scanMsg');
+  let i = 0;
+  el.textContent = scanMessages[0];
+  scanInterval = setInterval(() => {
+    i = (i + 1) % scanMessages.length;
+    el.textContent = scanMessages[i];
+  }, 2800);
+}
+function stopScanAnimation(){ clearInterval(scanInterval); }
+
+async function runDecision(){
+  const question = document.getElementById('question').value.trim();
+  if(!question){
+    document.getElementById('question').focus();
+    return;
+  }
+  const criteria = document.getElementById('criteria').value.trim();
+  const constraints = document.getElementById('constraints').value.trim();
+
+  document.getElementById('goBtn').disabled = true;
+  document.getElementById('console').style.display = 'none';
+  document.getElementById('errorBox').classList.remove('active');
+  document.getElementById('results').classList.remove('active');
+  document.getElementById('scanning').classList.add('active');
+  startScanAnimation();
+
+  try{
+    const response = await fetch("/api/decide", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, criteria, constraints })
+    });
+
+    const parsed = await response.json();
+
+    if(!response.ok){
+      throw new Error(parsed.error || ("Request failed (" + response.status + ")"));
+    }
+
+    renderResult(parsed);
+    saveToHistory(question, parsed);
+
+  } catch(err){
+    console.error(err);
+    showError("Couldn't complete this research: " + err.message + ". Try again, or narrow the question.");
+    document.getElementById('console').style.display = 'block';
+  } finally {
+    stopScanAnimation();
+    document.getElementById('scanning').classList.remove('active');
+    document.getElementById('goBtn').disabled = false;
+  }
+}
+
+function showError(msg){
+  const box = document.getElementById('errorBox');
+  box.textContent = msg;
+  box.classList.add('active');
+}
+
+function renderResult(r){
+  const panel = document.getElementById('verdictPanel');
+  panel.classList.remove('medium','low');
+  const pill = document.getElementById('confidencePill');
+  pill.classList.remove('medium','low');
+
+  const conf = (r.confidence || 'medium').toLowerCase();
+  if(conf === 'medium'){ panel.classList.add('medium'); pill.classList.add('medium'); }
+  if(conf === 'low'){ panel.classList.add('low'); pill.classList.add('low'); }
+  pill.textContent = conf.toUpperCase() + ' CONFIDENCE';
+
+  document.getElementById('verdictTitle').textContent = r.verdict_title || 'No clear recommendation';
+
+  const whyEl = document.getElementById('verdictWhy');
+  whyEl.innerHTML = '';
+  (r.why || []).forEach(w => {
+    const li = document.createElement('li');
+    li.textContent = w;
+    whyEl.appendChild(li);
+  });
+
+  document.getElementById('signalStrip').innerHTML =
+    `<span><b>${r.sources_scanned ?? '—'}</b> sources scanned</span>` +
+    `<span><b>${r.options_considered ?? (r.comparison?.rows?.length ?? '—')}</b> options compared</span>` +
+    `<span><b>${r.comparison?.factors?.length ?? '—'}</b> factors that mattered</span>`;
+
+  const table = document.getElementById('compareTable');
+  table.innerHTML = '';
+  if(r.comparison && r.comparison.rows && r.comparison.rows.length){
+    const thead = document.createElement('tr');
+    let headHtml = '<th>Option</th>';
+    (r.comparison.factors || []).forEach(f => headHtml += `<th>${escapeHtml(f)}</th>`);
+    thead.innerHTML = headHtml;
+    table.appendChild(thead);
+
+    r.comparison.rows.forEach(row => {
+      const tr = document.createElement('tr');
+      if(row.winner) tr.classList.add('winner');
+      let rowHtml = `<td>${escapeHtml(row.option)}${row.winner ? ' ✓' : ''}</td>`;
+      (row.values || []).forEach(v => rowHtml += `<td>${escapeHtml(v)}</td>`);
+      tr.innerHTML = rowHtml;
+      table.appendChild(tr);
+    });
+  }
+
+  const uList = document.getElementById('uncertaintyList');
+  uList.innerHTML = '';
+  if(r.uncertainties && r.uncertainties.length){
+    r.uncertainties.forEach(u => {
+      const div = document.createElement('div');
+      div.className = 'u-item';
+      div.innerHTML = `<span class="flag">⚠</span><span>${escapeHtml(u)}</span>`;
+      uList.appendChild(div);
+    });
+  } else {
+    uList.innerHTML = '<div class="no-uncertainty">Nothing flagged — the evidence was consistent across sources.</div>';
+  }
+
+  const srcList = document.getElementById('sourcesList');
+  srcList.innerHTML = '';
+  (r.sources || []).forEach(s => {
+    const a = document.createElement('a');
+    a.className = 'source';
+    a.href = s.url || '#';
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.innerHTML = `<span class="s-title">${escapeHtml(s.title || s.url || 'Source')}</span><span class="s-domain">${escapeHtml(s.domain || '')}</span>`;
+    srcList.appendChild(a);
+  });
+
+  document.getElementById('results').classList.add('active');
+}
+
+function escapeHtml(str){
+  if(str === undefined || str === null) return '';
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function resetConsole(){
+  document.getElementById('results').classList.remove('active');
+  document.getElementById('console').style.display = 'block';
+  document.getElementById('question').value = '';
+  document.getElementById('criteria').value = '';
+  document.getElementById('constraints').value = '';
+  document.getElementById('question').focus();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ---- History (browser localStorage) ---- */
+const HISTORY_KEY = 'signal_decision_history';
+
+function saveToHistory(question, result){
+  try{
+    const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    list.unshift({ question, result, ts: Date.now() });
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 50)));
+  } catch(e){ console.error('Could not save history', e); }
+}
+
+let historyLoaded = false;
+function toggleHistory(){
+  const panel = document.getElementById('history-panel');
+  const btn = document.getElementById('historyToggle');
+  const opening = !panel.classList.contains('active');
+  panel.classList.toggle('active');
+  btn.textContent = opening ? 'Hide past decisions' : 'View past decisions';
+  if(opening && !historyLoaded){
+    loadHistory();
+    historyLoaded = true;
+  }
+}
+
+function loadHistory(){
+  const panel = document.getElementById('history-panel');
+  try{
+    const items = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    if(!items.length){
+      panel.innerHTML = '<div class="history-empty">No past decisions yet.</div>';
+      return;
+    }
+    panel.innerHTML = '';
+    items.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      const date = new Date(item.ts).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'});
+      div.innerHTML = `<div class="h-q">${escapeHtml(item.question)}</div><div class="h-meta">${escapeHtml((item.result && item.result.verdict_title) || '')} · ${date}</div>`;
+      div.onclick = () => {
+        document.getElementById('console').style.display = 'none';
+        renderResult(item.result);
+        window.scrollTo({top:0, behavior:'smooth'});
+      };
+      panel.appendChild(div);
+    });
+  } catch(e){
+    panel.innerHTML = '<div class="history-empty">Could not load history.</div>';
+  }
+}
+
+document.getElementById('question').addEventListener('keydown', function(e){
+  if(e.key === 'Enter' && (e.metaKey || e.ctrlKey)){ runDecision(); }
+});
+</script>
+</body>
+</html>
