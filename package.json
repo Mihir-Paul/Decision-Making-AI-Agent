@@ -1,0 +1,11 @@
+{
+  "name": "signal-decision-agent",
+  "version": "1.0.0",
+  "description": "Signal — a decision agent that researches options, compares what matters, and gives one clear recommendation.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  }
+}
